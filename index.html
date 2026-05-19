@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Swipe Vote</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <h1>Swipe Vote</h1>
+      </header>
+
+      <nav class="tabs">
+        <button id="cards-tab" class="tab active" type="button">Cards</button>
+        <button id="results-tab" class="tab" type="button">Results</button>
+      </nav>
+
+      <section id="cards-view" class="view active">
+        <p class="hint">Swipe right for Yes, left for No.</p>
+        <div id="card-stack" class="card-stack"></div>
+        <div class="actions">
+          <button id="no-btn" class="action no" type="button">No</button>
+          <button id="yes-btn" class="action yes" type="button">Yes</button>
+        </div>
+      </section>
+
+      <section id="results-view" class="view">
+        <h2>Overall Results</h2>
+        <p class="result-line">Yes votes: <strong id="yes-count">0</strong></p>
+        <p class="result-line">No votes: <strong id="no-count">0</strong></p>
+        <button id="back-to-cards" class="secondary" type="button">Back to cards</button>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

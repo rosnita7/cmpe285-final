@@ -1,0 +1,149 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --bg: #f4f5f7;
+  --card: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --yes: #16a34a;
+  --no: #dc2626;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app {
+  max-width: 420px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.topbar h1 {
+  margin: 4px 0;
+  font-size: 1.4rem;
+}
+
+.tabs {
+  display: flex;
+  background: #e9ebef;
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.tab {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 10px;
+  padding: 10px;
+  font-weight: 600;
+}
+
+.tab.active {
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+.view {
+  display: none;
+}
+
+.view.active {
+  display: block;
+}
+
+.hint {
+  margin: 2px 0 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.card-stack {
+  position: relative;
+  height: 360px;
+  margin-bottom: 14px;
+}
+
+.card {
+  position: absolute;
+  inset: 0;
+  background: var(--card);
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgb(0 0 0 / 10%);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transition: transform 220ms ease;
+  touch-action: pan-y;
+}
+
+.card h2 {
+  margin: 0 0 6px;
+}
+
+.card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.card.exiting-right {
+  transform: translateX(140%) rotate(16deg);
+}
+
+.card.exiting-left {
+  transform: translateX(-140%) rotate(-16deg);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.action {
+  flex: 1;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.action.yes {
+  background: var(--yes);
+}
+
+.action.no {
+  background: var(--no);
+}
+
+#results-view {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.result-line {
+  margin: 10px 0;
+}
+
+.secondary {
+  width: 100%;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px;
+  font-weight: 600;
+}
