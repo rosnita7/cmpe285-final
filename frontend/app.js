@@ -75,7 +75,7 @@ const renderCard = () => {
       <div class="card-loader">
         <h2>All Done! 🎉</h2>
         <p>You've voted on all masterpieces.</p>
-        <button onclick="document.getElementById('results-tab').click()" style="margin-top:20px; padding: 10px 20px; background: var(--accent-color); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">View Leaderboard</button>
+        <button onclick="document.getElementById('results-tab').click()" style="margin-top:20px; padding: 10px 20px; background: var(--accent-color); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">View Results</button>
       </div>
     `;
     cardStack.append(done);
