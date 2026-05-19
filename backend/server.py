@@ -125,6 +125,20 @@ def cast_vote(req: VoteRequest):
         
     return {"status": "success", "yes_votes": row["yes_votes"], "no_votes": row["no_votes"]}
     
+@app.get("/matches")
+def get_matches(session_id: str):
+    conn = get_db()
+    c = conn.cursor()
+    c.execute('''
+        SELECT i.id, i.title, i.subtitle, i.image_url, i.yes_votes, i.no_votes
+        FROM items i
+        JOIN user_votes v ON i.id = v.item_id
+        WHERE v.session_id = ? AND v.vote = 'yes' AND i.yes_votes > i.no_votes
+    ''', (session_id,))
+    rows = c.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
 @app.get("/results")
 def get_results():
     conn = get_db()

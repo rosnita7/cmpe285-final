@@ -15,6 +15,7 @@
 
       <nav class="tabs">
         <button id="cards-tab" class="tab active" type="button">Vote</button>
+        <button id="matches-tab" class="tab" type="button">Matches</button>
         <button id="results-tab" class="tab" type="button">Leaderboard</button>
       </nav>
 
@@ -28,6 +29,16 @@
           <button id="no-btn" class="action no" type="button">Pass</button>
           <button id="undo-btn" class="action undo" type="button" disabled>Undo</button>
           <button id="yes-btn" class="action yes" type="button">Love</button>
+        </div>
+      </section>
+
+      <section id="matches-view" class="view">
+        <div class="results-header">
+            <h2>Your Matches</h2>
+            <p class="hint">Artworks you loved that the community also loves (over 50% yes-rate).</p>
+        </div>
+        <div id="matches-list" class="results-list">
+            <!-- Matches injected here -->
         </div>
       </section>
 

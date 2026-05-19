@@ -19,10 +19,13 @@ const cardStack = document.getElementById("card-stack");
 const yesCount = document.getElementById("yes-count");
 const noCount = document.getElementById("no-count");
 const cardsTab = document.getElementById("cards-tab");
+const matchesTab = document.getElementById("matches-tab");
 const resultsTab = document.getElementById("results-tab");
 const cardsView = document.getElementById("cards-view");
+const matchesView = document.getElementById("matches-view");
 const resultsView = document.getElementById("results-view");
 const resultsList = document.getElementById("results-list");
+const matchesList = document.getElementById("matches-list");
 const sortSelect = document.getElementById("sort-select");
 const pullIndicator = document.getElementById("pull-indicator");
 const undoBtn = document.getElementById("undo-btn");
@@ -41,13 +44,49 @@ const fetchItems = async () => {
 };
 
 const setView = (view) => {
-  const cardsActive = view === "cards";
-  cardsView.classList.toggle("active", cardsActive);
-  resultsView.classList.toggle("active", !cardsActive);
-  cardsTab.classList.toggle("active", cardsActive);
-  resultsTab.classList.toggle("active", !cardsActive);
-  if (!cardsActive) {
+  cardsView.classList.toggle("active", view === "cards");
+  matchesView.classList.toggle("active", view === "matches");
+  resultsView.classList.toggle("active", view === "results");
+  
+  cardsTab.classList.toggle("active", view === "cards");
+  matchesTab.classList.toggle("active", view === "matches");
+  resultsTab.classList.toggle("active", view === "results");
+
+  if (view === "results") {
     refreshResults();
+  } else if (view === "matches") {
+    refreshMatches();
+  }
+};
+
+const refreshMatches = async () => {
+  try {
+    const res = await fetch(`${API_URL}/matches?session_id=${sessionId}`);
+    const data = await res.json();
+    
+    matchesList.innerHTML = "";
+    if (data.length === 0) {
+      matchesList.innerHTML = "<p class='hint' style='margin-top: 2rem'>No matches yet! Keep swiping.</p>";
+      return;
+    }
+    
+    data.forEach(item => {
+      const el = document.createElement("div");
+      el.className = "result-item";
+      el.innerHTML = `
+        <div class="result-item-img" style="background-image: url('${item.image_url || 'https://picsum.photos/80/80'}')"></div>
+        <div class="result-item-info">
+          <div class="result-item-title">${item.title}</div>
+          <div class="result-item-stats">
+            <span class="result-yes">Loves: ${item.yes_votes}</span>
+            <span class="result-no">Passes: ${item.no_votes}</span>
+          </div>
+        </div>
+      `;
+      matchesList.append(el);
+    });
+  } catch (err) {
+    console.error("Failed to fetch matches:", err);
   }
 };
 
@@ -266,6 +305,7 @@ document.getElementById("no-btn").addEventListener("click", () => {
 undoBtn.addEventListener("click", undoLastVote);
 
 cardsTab.addEventListener("click", () => setView("cards"));
+matchesTab.addEventListener("click", () => setView("matches"));
 resultsTab.addEventListener("click", () => setView("results"));
 
 // Pull down to refresh gesture for cards view using pointer events
