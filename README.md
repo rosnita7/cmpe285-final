@@ -12,7 +12,7 @@ This is a mobile-first web application where users swipe through abstract art ma
 
 ### 1. Backend (Python + FastAPI)
 We use a Python virtual environment to manage dependencies.
-\`\`\`bash
+```bash
 # Create and activate virtual environment
 python3 -m venv venv
 source venv/bin/activate
@@ -22,18 +22,18 @@ pip install -r requirements.txt
 
 # Run the server (this will automatically initialize the database with 100 items)
 python server.py
-\`\`\`
+```
 The backend will run on `http://localhost:8000`.
 
 ### 2. Frontend (Vite)
 Open a new terminal window:
-\`\`\`bash
+```bash
 # Install frontend dependencies (if not already installed)
 npm install
 
 # Start the dev server
 npm run dev
-\`\`\`
+```
 The frontend will run on `http://localhost:5173`.
 
 Enjoy Swiping!
