@@ -14,6 +14,7 @@ const cardsView = document.getElementById("cards-view");
 const resultsView = document.getElementById("results-view");
 const resultsList = document.getElementById("results-list");
 const sortSelect = document.getElementById("sort-select");
+const pullIndicator = document.getElementById("pull-indicator");
 
 // Fetch initial items
 const fetchItems = async () => {
@@ -241,17 +242,35 @@ cardsView.addEventListener("pointerdown", (e) => {
   pullStartY = e.clientY;
 });
 
-cardsView.addEventListener("pointerup", (e) => {
+cardsView.addEventListener("pointermove", (e) => {
   if (pullStartY === null) return;
   const deltaY = e.clientY - pullStartY;
+  if (deltaY > 20) {
+    pullIndicator.classList.add("visible");
+    if (deltaY > 80) {
+      pullIndicator.textContent = "Release to see Leaderboard!";
+    } else {
+      pullIndicator.textContent = "↓ Pull down for Leaderboard ↓";
+    }
+  } else {
+    pullIndicator.classList.remove("visible");
+  }
+});
+
+const endPull = (e) => {
+  if (pullStartY === null) return;
+  const deltaY = e ? (e.clientY - pullStartY) : 0;
   if (deltaY > 80) {
     setView("results");
   }
   pullStartY = null;
-});
+  pullIndicator.classList.remove("visible");
+  pullIndicator.textContent = "↓ Pull down for Leaderboard ↓";
+};
 
-cardsView.addEventListener("pointercancel", () => { pullStartY = null; });
-cardsView.addEventListener("pointerleave", () => { pullStartY = null; });
+cardsView.addEventListener("pointerup", endPull);
+cardsView.addEventListener("pointercancel", () => endPull());
+cardsView.addEventListener("pointerleave", () => endPull());
 
 // Init
 fetchItems();

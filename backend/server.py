@@ -92,7 +92,7 @@ def cast_vote(req: VoteRequest):
 def get_results():
     conn = get_db()
     c = conn.cursor()
-    c.execute('SELECT id, title, yes_votes, no_votes FROM items ORDER BY yes_votes DESC')
+    c.execute('SELECT id, title, image_url, yes_votes, no_votes FROM items ORDER BY yes_votes DESC')
     rows = c.fetchall()
     
     total_yes = sum(r["yes_votes"] for r in rows)
