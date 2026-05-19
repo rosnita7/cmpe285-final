@@ -43,6 +43,8 @@ const fetchItems = async () => {
   }
 };
 
+let pollInterval = null;
+
 const setView = (view) => {
   cardsView.classList.toggle("active", view === "cards");
   matchesView.classList.toggle("active", view === "matches");
@@ -52,10 +54,17 @@ const setView = (view) => {
   matchesTab.classList.toggle("active", view === "matches");
   resultsTab.classList.toggle("active", view === "results");
 
+  if (pollInterval) {
+    clearInterval(pollInterval);
+    pollInterval = null;
+  }
+
   if (view === "results") {
     refreshResults();
+    pollInterval = setInterval(refreshResults, 5000);
   } else if (view === "matches") {
     refreshMatches();
+    pollInterval = setInterval(refreshMatches, 5000);
   }
 };
 
