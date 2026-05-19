@@ -3,6 +3,7 @@ const API_URL = "http://localhost:8000";
 let items = [];
 let itemIndex = 0;
 let pullStartY = null;
+let allResults = [];
 
 const cardStack = document.getElementById("card-stack");
 const yesCount = document.getElementById("yes-count");
@@ -12,6 +13,7 @@ const resultsTab = document.getElementById("results-tab");
 const cardsView = document.getElementById("cards-view");
 const resultsView = document.getElementById("results-view");
 const resultsList = document.getElementById("results-list");
+const sortSelect = document.getElementById("sort-select");
 
 // Fetch initial items
 const fetchItems = async () => {
@@ -44,27 +46,56 @@ const refreshResults = async () => {
 
     yesCount.textContent = String(data.aggregate.yes);
     noCount.textContent = String(data.aggregate.no);
-
-    resultsList.innerHTML = "";
-    data.items.forEach(item => {
-      const el = document.createElement("div");
-      el.className = "result-item";
-      el.innerHTML = `
-        <div class="result-item-img" style="background-image: url('${item.image_url || 'https://picsum.photos/80/80'}')"></div>
-        <div class="result-item-info">
-          <div class="result-item-title">${item.title}</div>
-          <div class="result-item-stats">
-            <span class="result-yes">Loves: ${item.yes_votes}</span>
-            <span class="result-no">Passes: ${item.no_votes}</span>
-          </div>
-        </div>
-      `;
-      resultsList.append(el);
-    });
+    allResults = data.items;
+    
+    renderSortedResults();
   } catch (err) {
     console.error("Failed to fetch results:", err);
   }
 };
+
+const renderSortedResults = () => {
+  const sortBy = sortSelect.value;
+  
+  let sorted = [...allResults];
+  if (sortBy === "most-loved") {
+    sorted.sort((a, b) => b.yes_votes - a.yes_votes);
+  } else if (sortBy === "most-passed") {
+    sorted.sort((a, b) => b.no_votes - a.no_votes);
+  } else if (sortBy === "most-divisive") {
+    sorted.sort((a, b) => {
+      // Divisive: high total votes and close to 50/50 split
+      const totalA = a.yes_votes + a.no_votes;
+      const totalB = b.yes_votes + b.no_votes;
+      const diffA = Math.abs(a.yes_votes - a.no_votes);
+      const diffB = Math.abs(b.yes_votes - b.no_votes);
+      const scoreA = totalA === 0 ? -1 : totalA - diffA;
+      const scoreB = totalB === 0 ? -1 : totalB - diffB;
+      return scoreB - scoreA;
+    });
+  } else if (sortBy === "least-interacted") {
+    sorted.sort((a, b) => (a.yes_votes + a.no_votes) - (b.yes_votes + b.no_votes));
+  }
+
+  resultsList.innerHTML = "";
+  sorted.forEach(item => {
+    const el = document.createElement("div");
+    el.className = "result-item";
+    el.innerHTML = `
+      <div class="result-item-img" style="background-image: url('${item.image_url || 'https://picsum.photos/80/80'}')"></div>
+      <div class="result-item-info">
+        <div class="result-item-title">${item.title}</div>
+        <div class="result-item-stats">
+          <span class="result-yes">Loves: ${item.yes_votes}</span>
+          <span class="result-no">Passes: ${item.no_votes}</span>
+        </div>
+      </div>
+    `;
+    resultsList.append(el);
+  });
+};
+
+sortSelect.addEventListener("change", renderSortedResults);
 
 const renderCard = () => {
   cardStack.innerHTML = "";
@@ -125,19 +156,20 @@ const vote = async (isYes, card = null) => {
 const attachSwipeHandlers = (card) => {
   let startX = null;
   let currentX = 0;
+  let isDragging = false;
 
-  card.addEventListener("touchstart", (event) => {
-    startX = event.changedTouches[0].clientX;
+  const handleDragStart = (clientX) => {
+    startX = clientX;
+    isDragging = true;
     card.style.transition = "none";
-  });
+  };
 
-  card.addEventListener("touchmove", (event) => {
-    if (startX === null) return;
-    currentX = event.changedTouches[0].clientX - startX;
+  const handleDragMove = (clientX) => {
+    if (!isDragging || startX === null) return;
+    currentX = clientX - startX;
     const rotate = currentX * 0.05;
     card.style.transform = `translateX(${currentX}px) rotate(${rotate}deg)`;
     
-    // Add visual hint based on threshold
     if (currentX > 50) {
       card.style.boxShadow = "0 10px 30px rgba(16, 185, 129, 0.3)";
     } else if (currentX < -50) {
@@ -145,10 +177,11 @@ const attachSwipeHandlers = (card) => {
     } else {
       card.style.boxShadow = "0 10px 30px rgba(0,0,0,0.5)";
     }
-  });
+  };
 
-  card.addEventListener("touchend", (event) => {
-    if (startX === null) return;
+  const handleDragEnd = () => {
+    if (!isDragging || startX === null) return;
+    isDragging = false;
     
     card.style.transition = "transform 0.3s ease, opacity 0.3s ease, box-shadow 0.3s ease";
     
@@ -157,13 +190,36 @@ const attachSwipeHandlers = (card) => {
     } else if (currentX < -100) {
       vote(false, card);
     } else {
-      // Snap back
       card.style.transform = "translateX(0) rotate(0deg)";
       card.style.boxShadow = "0 10px 30px rgba(0,0,0,0.5)";
     }
     
     startX = null;
     currentX = 0;
+  };
+
+  card.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); // Prevent text selection/drag behaviors
+    card.setPointerCapture(e.pointerId);
+    handleDragStart(e.clientX);
+  });
+  
+  card.addEventListener("pointermove", (e) => {
+    handleDragMove(e.clientX);
+  });
+  
+  card.addEventListener("pointerup", (e) => {
+    if (card.hasPointerCapture(e.pointerId)) {
+      card.releasePointerCapture(e.pointerId);
+    }
+    handleDragEnd();
+  });
+  
+  card.addEventListener("pointercancel", (e) => {
+    if (card.hasPointerCapture(e.pointerId)) {
+      card.releasePointerCapture(e.pointerId);
+    }
+    handleDragEnd();
   });
 };
 
@@ -179,20 +235,23 @@ document.getElementById("no-btn").addEventListener("click", () => {
 cardsTab.addEventListener("click", () => setView("cards"));
 resultsTab.addEventListener("click", () => setView("results"));
 
-cardsView.addEventListener("touchstart", (event) => {
-  pullStartY = event.changedTouches[0].clientY;
+// Pull down to refresh gesture for cards view using pointer events
+cardsView.addEventListener("pointerdown", (e) => {
+  if (e.target.closest('.card')) return;
+  pullStartY = e.clientY;
 });
 
-cardsView.addEventListener("touchend", (event) => {
-  if (pullStartY === null) {
-    return;
-  }
-  const deltaY = event.changedTouches[0].clientY - pullStartY;
-  if (deltaY > 80) { // pull down
+cardsView.addEventListener("pointerup", (e) => {
+  if (pullStartY === null) return;
+  const deltaY = e.clientY - pullStartY;
+  if (deltaY > 80) {
     setView("results");
   }
   pullStartY = null;
 });
+
+cardsView.addEventListener("pointercancel", () => { pullStartY = null; });
+cardsView.addEventListener("pointerleave", () => { pullStartY = null; });
 
 // Init
 fetchItems();

@@ -307,3 +307,30 @@ body {
 
 .result-yes { color: var(--yes-color); font-weight: 600; }
 .result-no { color: var(--no-color); font-weight: 600; }
+
+.sort-controls {
+  margin-top: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.sort-controls label {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+#sort-select {
+  background: var(--card-bg);
+  color: var(--text-primary);
+  border: 1px solid rgba(255,255,255,0.2);
+  padding: 0.5rem;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+}
+#sort-select:focus {
+  border-color: var(--accent-color);
+}

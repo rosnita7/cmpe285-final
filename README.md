@@ -13,6 +13,11 @@ This is a mobile-first web application where users swipe through abstract art ma
 ### 1. Backend (Python + FastAPI)
 We use a Python virtual environment to manage dependencies.
 ```bash
+cd backend
+
+# Clean up previous database (optional)
+rm votes.db
+
 # Create and activate virtual environment
 python3 -m venv venv
 source venv/bin/activate
@@ -28,6 +33,8 @@ The backend will run on `http://localhost:8000`.
 ### 2. Frontend (Vite)
 Open a new terminal window:
 ```bash
+cd frontend
+
 # Install frontend dependencies (if not already installed)
 npm install
 
