@@ -21,9 +21,13 @@ const noCount = document.getElementById("no-count");
 const cardsTab = document.getElementById("cards-tab");
 const matchesTab = document.getElementById("matches-tab");
 const resultsTab = document.getElementById("results-tab");
+const analyticsTab = document.getElementById("analytics-tab");
 const cardsView = document.getElementById("cards-view");
 const matchesView = document.getElementById("matches-view");
 const resultsView = document.getElementById("results-view");
+const analyticsView = document.getElementById("analytics-view");
+
+let cardRenderTime = 0;
 const resultsList = document.getElementById("results-list");
 const matchesList = document.getElementById("matches-list");
 const sortSelect = document.getElementById("sort-select");
@@ -49,10 +53,12 @@ const setView = (view) => {
   cardsView.classList.toggle("active", view === "cards");
   matchesView.classList.toggle("active", view === "matches");
   resultsView.classList.toggle("active", view === "results");
+  analyticsView.classList.toggle("active", view === "analytics");
   
   cardsTab.classList.toggle("active", view === "cards");
   matchesTab.classList.toggle("active", view === "matches");
   resultsTab.classList.toggle("active", view === "results");
+  analyticsTab.classList.toggle("active", view === "analytics");
 
   if (pollInterval) {
     clearInterval(pollInterval);
@@ -65,6 +71,21 @@ const setView = (view) => {
   } else if (view === "matches") {
     refreshMatches();
     pollInterval = setInterval(refreshMatches, 5000);
+  } else if (view === "analytics") {
+    refreshAnalytics();
+    pollInterval = setInterval(refreshAnalytics, 5000);
+  }
+};
+
+const refreshAnalytics = async () => {
+  try {
+    const res = await fetch(`${API_URL}/analytics`);
+    const data = await res.json();
+    document.getElementById("analytics-swipes").textContent = data.total_swipes;
+    document.getElementById("analytics-sessions").textContent = data.total_sessions;
+    document.getElementById("analytics-time").textContent = (data.average_decision_time_ms / 1000).toFixed(1) + "s";
+  } catch (err) {
+    console.error("Failed to fetch analytics:", err);
   }
 };
 
@@ -188,6 +209,8 @@ const renderCard = () => {
   `;
   attachSwipeHandlers(card);
   cardStack.append(card);
+  
+  cardRenderTime = Date.now();
 };
 
 const vote = async (isYes, card = null) => {
@@ -205,11 +228,13 @@ const vote = async (isYes, card = null) => {
     renderCard();
   }
 
+  const decisionTime = cardRenderTime > 0 ? Date.now() - cardRenderTime : 0;
+  
   try {
     await fetch(`${API_URL}/vote`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: item.id, vote: isYes ? "yes" : "no", session_id: sessionId })
+      body: JSON.stringify({ id: item.id, vote: isYes ? "yes" : "no", session_id: sessionId, decision_time_ms: decisionTime })
     });
   } catch (err) {
     console.error("Failed to cast vote:", err);
@@ -316,6 +341,7 @@ undoBtn.addEventListener("click", undoLastVote);
 cardsTab.addEventListener("click", () => setView("cards"));
 matchesTab.addEventListener("click", () => setView("matches"));
 resultsTab.addEventListener("click", () => setView("results"));
+analyticsTab.addEventListener("click", () => setView("analytics"));
 
 // Pull down to refresh gesture for cards view using pointer events
 cardsView.addEventListener("pointerdown", (e) => {

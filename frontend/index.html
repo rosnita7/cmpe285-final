@@ -17,6 +17,7 @@
         <button id="cards-tab" class="tab active" type="button">Vote</button>
         <button id="matches-tab" class="tab" type="button">Matches</button>
         <button id="results-tab" class="tab" type="button">Leaderboard</button>
+        <button id="analytics-tab" class="tab" type="button">Stats</button>
       </nav>
 
       <section id="cards-view" class="view active">
@@ -67,6 +68,26 @@
         </div>
         <div id="results-list" class="results-list">
             <!-- Individual results injected here -->
+        </div>
+      </section>
+
+      <section id="analytics-view" class="view">
+        <div class="results-header">
+            <h2>Analytics</h2>
+            <div class="stats-summary" style="flex-wrap: wrap;">
+                <div class="stat-box">
+                    <span class="stat-label">Total Swipes</span>
+                    <strong id="analytics-swipes" class="stat-value">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Sessions</span>
+                    <strong id="analytics-sessions" class="stat-value">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Avg Time</span>
+                    <strong id="analytics-time" class="stat-value">0s</strong>
+                </div>
+            </div>
         </div>
       </section>
     </main>

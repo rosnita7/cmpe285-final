@@ -36,9 +36,15 @@ def init_db():
             session_id TEXT,
             item_id INTEGER,
             vote TEXT,
+            decision_time_ms INTEGER DEFAULT 0,
             UNIQUE(session_id, item_id)
         )
     ''')
+    
+    try:
+        c.execute('ALTER TABLE user_votes ADD COLUMN decision_time_ms INTEGER DEFAULT 0')
+    except sqlite3.OperationalError:
+        pass
     
     # Check if empty
     c.execute('SELECT COUNT(*) FROM items')
@@ -67,6 +73,7 @@ class VoteRequest(BaseModel):
     id: int
     vote: str # "yes", "no", or "undo"
     session_id: str
+    decision_time_ms: int = 0
 
 @app.get("/items")
 def get_items(session_id: str = None):
@@ -108,11 +115,11 @@ def cast_vote(req: VoteRequest):
                 old_col = "yes_votes" if prev_vote == "yes" else "no_votes"
                 new_col = "yes_votes" if req.vote == "yes" else "no_votes"
                 c.execute(f'UPDATE items SET {old_col} = {old_col} - 1, {new_col} = {new_col} + 1 WHERE id = ?', (req.id,))
-                c.execute('UPDATE user_votes SET vote = ? WHERE session_id = ? AND item_id = ?', (req.vote, req.session_id, req.id))
+                c.execute('UPDATE user_votes SET vote = ?, decision_time_ms = ? WHERE session_id = ? AND item_id = ?', (req.vote, req.decision_time_ms, req.session_id, req.id))
         else:
             new_col = "yes_votes" if req.vote == "yes" else "no_votes"
             c.execute(f'UPDATE items SET {new_col} = {new_col} + 1 WHERE id = ?', (req.id,))
-            c.execute('INSERT INTO user_votes (session_id, item_id, vote) VALUES (?, ?, ?)', (req.session_id, req.id, req.vote))
+            c.execute('INSERT INTO user_votes (session_id, item_id, vote, decision_time_ms) VALUES (?, ?, ?, ?)', (req.session_id, req.id, req.vote, req.decision_time_ms))
             
     conn.commit()
     
@@ -156,6 +163,27 @@ def get_results():
             "yes": total_yes,
             "no": total_no
         }
+    }
+
+@app.get("/analytics")
+def get_analytics():
+    conn = get_db()
+    c = conn.cursor()
+    c.execute('SELECT COUNT(*) FROM user_votes')
+    total_swipes = c.fetchone()[0]
+    
+    c.execute('SELECT COUNT(DISTINCT session_id) FROM user_votes')
+    total_sessions = c.fetchone()[0]
+    
+    c.execute('SELECT AVG(decision_time_ms) FROM user_votes WHERE decision_time_ms > 0')
+    row = c.fetchone()
+    avg_decision_time = row[0] if row[0] is not None else 0
+    
+    conn.close()
+    return {
+        "total_swipes": total_swipes,
+        "total_sessions": total_sessions,
+        "average_decision_time_ms": avg_decision_time
     }
 
 if __name__ == "__main__":
