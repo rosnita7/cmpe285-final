@@ -222,6 +222,21 @@ body {
   border: 2px solid var(--no-color);
 }
 
+.action.undo {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary);
+  border: 2px solid var(--text-secondary);
+  width: 50px;
+  height: 50px;
+  font-size: 0.8rem;
+  margin-top: 10px;
+}
+
+.action.undo:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
 .action.yes {
   background: rgba(16, 185, 129, 0.1);
   color: var(--yes-color);

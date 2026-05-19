@@ -1,5 +1,15 @@
 const API_URL = "http://localhost:8000";
 
+const getSessionId = () => {
+  let sid = localStorage.getItem("sessionId");
+  if (!sid) {
+    sid = 'sess-' + Math.random().toString(36).substr(2, 9);
+    localStorage.setItem("sessionId", sid);
+  }
+  return sid;
+};
+const sessionId = getSessionId();
+
 let items = [];
 let itemIndex = 0;
 let pullStartY = null;
@@ -15,11 +25,12 @@ const resultsView = document.getElementById("results-view");
 const resultsList = document.getElementById("results-list");
 const sortSelect = document.getElementById("sort-select");
 const pullIndicator = document.getElementById("pull-indicator");
+const undoBtn = document.getElementById("undo-btn");
 
 // Fetch initial items
 const fetchItems = async () => {
   try {
-    const res = await fetch(`${API_URL}/items`);
+    const res = await fetch(`${API_URL}/items?session_id=${sessionId}`);
     const data = await res.json();
     items = data;
     renderCard();
@@ -65,7 +76,6 @@ const renderSortedResults = () => {
     sorted.sort((a, b) => b.no_votes - a.no_votes);
   } else if (sortBy === "most-divisive") {
     sorted.sort((a, b) => {
-      // Divisive: high total votes and close to 50/50 split
       const totalA = a.yes_votes + a.no_votes;
       const totalB = b.yes_votes + b.no_votes;
       const diffA = Math.abs(a.yes_votes - a.no_votes);
@@ -100,6 +110,10 @@ sortSelect.addEventListener("change", renderSortedResults);
 
 const renderCard = () => {
   cardStack.innerHTML = "";
+  
+  // Update undo button state
+  undoBtn.disabled = itemIndex === 0;
+
   if (itemIndex >= items.length) {
     const done = document.createElement("div");
     done.className = "card";
@@ -107,7 +121,7 @@ const renderCard = () => {
       <div class="card-loader">
         <h2>All Done! 🎉</h2>
         <p>You've voted on all masterpieces.</p>
-        <button onclick="document.getElementById('results-tab').click()" style="margin-top:20px; padding: 10px 20px; background: var(--accent-color); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">View Results</button>
+        <button onclick="document.getElementById('results-tab').click()" style="margin-top:20px; padding: 10px 20px; background: var(--accent-color); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">View Leaderboard</button>
       </div>
     `;
     cardStack.append(done);
@@ -147,10 +161,27 @@ const vote = async (isYes, card = null) => {
     await fetch(`${API_URL}/vote`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: item.id, vote: isYes ? "yes" : "no" })
+      body: JSON.stringify({ id: item.id, vote: isYes ? "yes" : "no", session_id: sessionId })
     });
   } catch (err) {
     console.error("Failed to cast vote:", err);
+  }
+};
+
+const undoLastVote = async () => {
+  if (itemIndex === 0) return;
+  itemIndex -= 1;
+  const item = items[itemIndex];
+  renderCard();
+  
+  try {
+    await fetch(`${API_URL}/vote`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: item.id, vote: "undo", session_id: sessionId })
+    });
+  } catch (err) {
+    console.error("Failed to undo vote:", err);
   }
 };
 
@@ -200,7 +231,7 @@ const attachSwipeHandlers = (card) => {
   };
 
   card.addEventListener("pointerdown", (e) => {
-    e.preventDefault(); // Prevent text selection/drag behaviors
+    e.preventDefault();
     card.setPointerCapture(e.pointerId);
     handleDragStart(e.clientX);
   });
@@ -232,6 +263,7 @@ document.getElementById("no-btn").addEventListener("click", () => {
   const currentCard = cardStack.querySelector(".card:not(.exiting-right):not(.exiting-left)");
   if (currentCard) vote(false, currentCard);
 });
+undoBtn.addEventListener("click", undoLastVote);
 
 cardsTab.addEventListener("click", () => setView("cards"));
 resultsTab.addEventListener("click", () => setView("results"));

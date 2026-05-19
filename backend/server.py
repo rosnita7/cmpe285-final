@@ -30,6 +30,16 @@ def init_db():
         )
     ''')
     
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS user_votes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id TEXT,
+            item_id INTEGER,
+            vote TEXT,
+            UNIQUE(session_id, item_id)
+        )
+    ''')
+    
     # Check if empty
     c.execute('SELECT COUNT(*) FROM items')
     if c.fetchone()[0] == 0:
@@ -55,30 +65,57 @@ def get_db():
 
 class VoteRequest(BaseModel):
     id: int
-    vote: str # "yes" or "no"
+    vote: str # "yes", "no", or "undo"
+    session_id: str
 
 @app.get("/items")
-def get_items():
+def get_items(session_id: str = None):
     conn = get_db()
     c = conn.cursor()
-    c.execute('SELECT id, title, subtitle, image_url, yes_votes, no_votes FROM items')
+    if session_id:
+        c.execute('''
+            SELECT id, title, subtitle, image_url, yes_votes, no_votes 
+            FROM items 
+            WHERE id NOT IN (SELECT item_id FROM user_votes WHERE session_id = ?)
+        ''', (session_id,))
+    else:
+        c.execute('SELECT id, title, subtitle, image_url, yes_votes, no_votes FROM items')
     rows = c.fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
 @app.post("/vote")
 def cast_vote(req: VoteRequest):
-    if req.vote not in ["yes", "no"]:
+    if req.vote not in ["yes", "no", "undo"]:
         raise HTTPException(status_code=400, detail="Invalid vote")
         
     conn = get_db()
     c = conn.cursor()
     
-    column = "yes_votes" if req.vote == "yes" else "no_votes"
-    c.execute(f'UPDATE items SET {column} = {column} + 1 WHERE id = ?', (req.id,))
+    c.execute('SELECT vote FROM user_votes WHERE session_id = ? AND item_id = ?', (req.session_id, req.id))
+    prev = c.fetchone()
+    
+    if req.vote == "undo":
+        if prev:
+            prev_vote = prev["vote"]
+            col = "yes_votes" if prev_vote == "yes" else "no_votes"
+            c.execute(f'UPDATE items SET {col} = {col} - 1 WHERE id = ?', (req.id,))
+            c.execute('DELETE FROM user_votes WHERE session_id = ? AND item_id = ?', (req.session_id, req.id))
+    else:
+        if prev:
+            prev_vote = prev["vote"]
+            if prev_vote != req.vote:
+                old_col = "yes_votes" if prev_vote == "yes" else "no_votes"
+                new_col = "yes_votes" if req.vote == "yes" else "no_votes"
+                c.execute(f'UPDATE items SET {old_col} = {old_col} - 1, {new_col} = {new_col} + 1 WHERE id = ?', (req.id,))
+                c.execute('UPDATE user_votes SET vote = ? WHERE session_id = ? AND item_id = ?', (req.vote, req.session_id, req.id))
+        else:
+            new_col = "yes_votes" if req.vote == "yes" else "no_votes"
+            c.execute(f'UPDATE items SET {new_col} = {new_col} + 1 WHERE id = ?', (req.id,))
+            c.execute('INSERT INTO user_votes (session_id, item_id, vote) VALUES (?, ?, ?)', (req.session_id, req.id, req.vote))
+            
     conn.commit()
     
-    # Return updated item info
     c.execute('SELECT yes_votes, no_votes FROM items WHERE id = ?', (req.id,))
     row = c.fetchone()
     conn.close()
